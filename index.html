@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Lanches</title>
+    <!-- Inclui a configuração do Tailwind para customização de cores e fontes -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FFD700', // Um amarelo vibrante para destaque
+                        dark: '#1f2937',
+                        light: '#f3f4f6',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Roboto', 'sans-serif'], // Uma fonte mais robusta para títulos
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Roboto:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F8F8;
+            color: #333;
+        }
+        .burger-button {
+            background-color: #333;
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 9999px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease-in-out;
+            font-weight: 600;
+        }
+        .burger-button:hover {
+            background-color: #FFD700;
+            color: #333;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(255, 215, 0, 0.4);
+        }
+        .card {
+            background-color: white;
+            border-radius: 1rem;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+            cursor: pointer;
+        }
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: #fff;
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            width: 90%;
+            max-width: 650px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        h1, h2, h3 {
+            font-family: 'Roboto', sans-serif;
+            color: #333;
+        }
+        .section-title {
+            font-size: 3rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 2rem;
+            color: #FFD700;
+            text-shadow: 2px 2px #333;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white shadow-lg py-6">
+        <nav class="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+            <h1 class="text-4xl font-extrabold text-dark tracking-wide">Super Lanches</h1>
+            <div class="flex flex-wrap justify-center items-center space-x-3 md:space-x-5">
+                <button id="loginBtn" class="burger-button text-sm md:text-base"><i class="fas fa-user mr-2"></i>Login</button>
+                <button id="cartBtn" class="burger-button text-sm md:text-base relative">
+                    <i class="fas fa-shopping-cart mr-2"></i>
+                    Carrinho
+                    <span id="cartCount" class="absolute top-0 right-0 transform translate-x-1/2 -translate-y-1/2 bg-primary text-dark text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center hidden">0</span>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-12">
+        <!-- Navegação entre páginas de cardápio -->
+        <div class="flex justify-center flex-wrap gap-4 mb-10">
+            <button class="burger-button" onclick="showSection('normalBurgers')">Lanches Normais</button>
+            <button class="burger-button" onclick="showSection('vegetarianBurgers')">Lanches Vegetarianos</button>
+            <button class="burger-button" onclick="showSection('desserts')">Sobremesas</button>
+        </div>
+
+        <!-- Login Form (hidden by default) -->
+        <section id="loginForm" class="hidden bg-white p-10 rounded-2xl shadow-xl max-w-md mx-auto my-12 animate__animated animate__fadeIn">
+            <h2 class="text-3xl font-bold mb-6 text-center">Login</h2>
+            <form id="loginFormElements" class="space-y-6">
+                <div>
+                    <label for="username" class="block text-gray-700">Usuário:</label>
+                    <input type="text" id="username" class="w-full px-5 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-4 focus:ring-primary focus:border-transparent">
+                </div>
+                <div>
+                    <label for="password" class="block text-gray-700">Senha:</label>
+                    <input type="password" id="password" class="w-full px-5 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-4 focus:ring-primary focus:border-transparent">
+                </div>
+                <button type="submit" class="burger-button w-full">Entrar</button>
+            </form>
+        </section>
+
+        <!-- Lanches Normais -->
+        <section id="normalBurgersSection" class="my-12">
+            <h2 class="section-title">Lanches Normais</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
+                <!-- Lanche 1 -->
+                <div class="card" onclick="showItemModal('lanche', 1)">
+                    <img src="https://source.unsplash.com/600x400/?burger,cheeseburger,gourmet" alt="X-Burger Simples" class="w-full h-56 object-cover rounded-t-xl">
+                    <div class="p-6">
+                        <h3 class="font-bold text-2xl mb-2">X-Burger Simples</h3>
+                        <p class="text-gray-600 mb-4">Um hambúrguer clássico com queijo derretido, picles e molho especial.</p>
+                        <button class="burger-button w-full" onclick="event.stopPropagation(); addItemToCart('X-Burger Simples', 28.00);">Adicionar ao Carrinho</button>
+                    </div>
+                </div>
+
+                <!-- Lanche 2 -->
+                <div class="card" onclick="showItemModal('lanche', 2)">
+                    <img src="https://source.unsplash.com/600x400/?bacon-burger,double-patty" alt="Super Bacon" class="w-full h-56 object-cover rounded-t-xl">
+                    <div class="p-6">
+                        <h3 class="font-bold text-2xl mb-2">Super Bacon</h3>
+                        <p class="text-gray-600 mb-4">Duas fatias de hambúrguer, muito bacon crocante e cebola caramelizada.</p>
+                        <button class="burger-button w-full" onclick="event.stopPropagation(); addItemToCart('Super Bacon', 35.00);">Adicionar ao Carrinho</button>
+                    </div>
+                </div>
+
+                 <!-- Lanche 3 -->
+                <div class="card" onclick="showItemModal('lanche', 3)">
+                    <img src="https://source.unsplash.com/600x400/?chicken-sandwich" alt="Lanche de Frango" class="w-full h-56 object-cover rounded-t-xl">
+                    <div class="p-6">
+                        <h3 class="font-bold text-2xl mb-2">Lanche de Frango</h3>
+                        <p class="text-gray-600 mb-4">Um peito de frango grelhado e suculento com alface, tomate e maionese de alho.</p>
+                        <button class="burger-button w-full" onclick="event.stopPropagation(); addItemToCart('Lanche de Frango', 30.00);">Adicionar ao Carrinho</button>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-16 text-center">
+                <button id="buildBurgerBtn" class="burger-button"><i class="fas fa-burger mr-2"></i>Montar Meu Lanche</button>
+            </div>
+        </section>
+
+        <!-- Lanches Vegetarianos -->
+        <section id="vegetarianBurgersSection" class="my-12 hidden">
+            <h2 class="section-title">Lanches Vegetarianos</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
+                <!-- Lanche Vegetariano 1 -->
+                <div class="card" onclick="showItemModal('lanche', 4)">
+                    <img src="https://source.unsplash.com/600x400/?veggie-burger" alt="Hambúrguer de Grão de Bico" class="w-full h-56 object-cover rounded-t-xl">
+                    <div class="p-6">
+                        <h3 class="font-bold text-2xl mb-2">Hambúrguer de Grão de Bico</h3>
+                        <p class="text-gray-600 mb-4">Hambúrguer de grão de bico caseiro com molho de iogurte e hortelã.</p>
+                        <button class="burger-button w-full" onclick="event.stopPropagation(); addItemToCart('Hambúrguer de Grão de Bico', 32.00);">Adicionar ao Carrinho</button>
+                    </div>
+                </div>
+
+                <!-- Lanche Vegetariano 2 -->
+                <div class="card" onclick="showItemModal('lanche', 5)">
+                    <img src="https://source.unsplash.com/600x400/?vegetarian-wrap" alt="Wrap Vegetariano" class="w-full h-56 object-cover rounded-t-xl">
+                    <div class="p-6">
+                        <h3 class="font-bold text-2xl mb-2">Wrap Vegetariano</h3>
+                        <p class="text-gray-600 mb-4">Wrap recheado com legumes grelhados, queijo fresco e azeite.</p>
+                        <button class="burger-button w-full" onclick="event.stopPropagation(); addItemToCart('Wrap Vegetariano', 29.00);">Adicionar ao Carrinho</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sobremesas -->
+        <section id="dessertsSection" class="my-12 hidden">
+            <h2 class="section-title">Sobremesas</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
+                <!-- Sobremesa 1 -->
+                <div class="card" onclick="showItemModal('sobremesa', 1)">
+                    <img src="https://source.unsplash.com/600x400/?milkshake,vanilla" alt="Milkshake de Baunilha" class="w-full h-56 object-cover rounded-t-xl">
+                    <div class="p-6">
+                        <h3 class="font-bold text-2xl mb-2">Milkshake de Baunilha</h3>
+                        <p class="text-gray-600 mb-4">Um milkshake cremoso de baunilha com pedaços de biscoito de chocolate.</p>
+                        <button class="burger-button w-full" onclick="event.stopPropagation(); addItemToCart('Milkshake de Baunilha', 16.00);">Adicionar ao Carrinho</button>
+                    </div>
+                </div>
+
+                <!-- Sobremesa 2 -->
+                <div class="card" onclick="showItemModal('sobremesa', 2)">
+                    <img src="https://source.unsplash.com/600x400/?brownie,ice-cream" alt="Brownie com Sorvete" class="w-full h-56 object-cover rounded-t-xl">
+                    <div class="p-6">
+                        <h3 class="font-bold text-2xl mb-2">Brownie com Sorvete</h3>
+                        <p class="text-gray-600 mb-4">Um pedaço de brownie quente com sorvete de creme, cobertura de chocolate e castanhas.</p>
+                        <button class="burger-button w-full" onclick="event.stopPropagation(); addItemToCart('Brownie com Sorvete', 22.00);">Adicionar ao Carrinho</button>
+                    </div>
+                </div>
+
+                <!-- Sobremesa 3 -->
+                <div class="card" onclick="showItemModal('sobremesa', 3)">
+                    <img src="https://source.unsplash.com/600x400/?strawberry-tart" alt="Torta de Morango" class="w-full h-56 object-cover rounded-t-xl">
+                    <div class="p-6">
+                        <h3 class="font-bold text-2xl mb-2">Torta de Morango</h3>
+                        <p class="text-gray-600 mb-4">Torta de morango fresca com creme de confeiteiro e uma casquinha crocante.</p>
+                        <button class="burger-button w-full" onclick="event.stopPropagation(); addItemToCart('Torta de Morango', 20.00);">Adicionar ao Carrinho</button>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-16 text-center">
+                <button id="buildDessertBtn" class="burger-button"><i class="fas fa-ice-cream mr-2"></i>Montar Minha Sobremesa</button>
+            </div>
+        </section>
+
+        <!-- Carrinho (hidden by default) -->
+        <section id="cartSection" class="hidden my-12 bg-white p-10 rounded-2xl shadow-xl">
+            <h2 class="text-3xl font-bold mb-6 text-center">Seu Carrinho</h2>
+            <div id="cartItems" class="space-y-6">
+                <!-- Itens do carrinho serão inseridos aqui -->
+            </div>
+            <div class="flex justify-between items-center mt-8 border-t-2 border-primary pt-6">
+                <span class="text-2xl font-bold">Total:</span>
+                <span id="cartTotal" class="text-2xl font-bold text-primary">R$ 0,00</span>
+            </div>
+            <button id="checkoutBtn" class="burger-button w-full mt-8" disabled>Finalizar Pedido</button>
+        </section>
+
+        <!-- Checkout/Pagamento (hidden by default) -->
+        <section id="checkoutSection" class="hidden my-12 bg-white p-10 rounded-2xl shadow-xl max-w-lg mx-auto">
+            <h2 class="text-3xl font-bold mb-6 text-center">Pagamento</h2>
+            <div class="space-y-6">
+                <p class="text-lg">Seu total é: <span id="checkoutTotal" class="font-bold text-primary"></span></p>
+                <p class="text-gray-700">Selecione uma forma de pagamento:</p>
+                <div class="flex flex-col space-y-4">
+                    <label class="flex items-center space-x-3 text-lg">
+                        <input type="radio" name="paymentMethod" value="cartao" class="form-radio text-primary" checked>
+                        <span><i class="fas fa-credit-card mr-2 text-primary"></i>Cartão de Crédito/Débito</span>
+                    </label>
+                    <label class="flex items-center space-x-3 text-lg">
+                        <input type="radio" name="paymentMethod" value="pix" class="form-radio text-primary">
+                        <span><i class="fas fa-qrcode mr-2 text-primary"></i>Pix</span>
+                    </label>
+                    <label class="flex items-center space-x-3 text-lg">
+                        <input type="radio" name="paymentMethod" value="dinheiro" class="form-radio text-primary">
+                        <span><i class="fas fa-money-bill-wave mr-2 text-primary"></i>Dinheiro</span>
+                    </label>
+                </div>
+                <button id="confirmPaymentBtn" class="burger-button w-full mt-6">Confirmar Pagamento</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal para detalhes de itens -->
+    <div id="itemModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <button class="absolute top-4 right-4 text-gray-500 hover:text-dark text-3xl transition-colors" onclick="hideItemModal()">&times;</button>
+            <div id="modalContent">
+                <!-- Conteúdo do modal será inserido aqui -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para montar o lanche -->
+    <div id="buildBurgerModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <button class="absolute top-4 right-4 text-gray-500 hover:text-dark text-3xl transition-colors" onclick="hideBuildBurgerModal()">&times;</button>
+            <h2 class="text-3xl font-bold mb-6">Montar Meu Lanche</h2>
+            <div id="burger-builder-content">
+                <div class="mb-4">
+                    <h3 class="font-bold text-lg">Pão:</h3>
+                    <select id="burger-pao" class="w-full p-3 border rounded-md">
+                        <option value="Pão de Gergelim">Pão de Gergelim</option>
+                        <option value="Pão Australiano">Pão Australiano</option>
+                        <option value="Brioche">Brioche</option>
+                        <option value="Pão Francês">Pão Francês</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <h3 class="font-bold text-lg">Proteína:</h3>
+                    <select id="burger-proteina" class="w-full p-3 border rounded-md">
+                        <option value="Hambúrguer de Carne">Hambúrguer de Carne</option>
+                        <option value="Hambúrguer de Frango">Hambúrguer de Frango</option>
+                        <option value="Hambúrguer de Soja">Hambúrguer de Soja</option>
+                        <option value="Hambúrguer de Picanha">Hambúrguer de Picanha</option>
+                        <option value="Bacon">Bacon</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <h3 class="font-bold text-lg">Queijo:</h3>
+                    <select id="burger-queijo" class="w-full p-3 border rounded-md">
+                        <option value="Queijo Cheddar">Queijo Cheddar</option>
+                        <option value="Queijo Prato">Queijo Prato</option>
+                        <option value="Queijo Suíço">Queijo Suíço</option>
+                        <option value="Mussarela">Mussarela</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <h3 class="font-bold text-lg">Salada:</h3>
+                    <select id="burger-salada" class="w-full p-3 border rounded-md">
+                        <option value="Alface e Tomate">Alface e Tomate</option>
+                        <option value="Sem salada">Sem salada</option>
+                        <option value="Alface, Tomate e Cebola Roxa">Alface, Tomate e Cebola Roxa</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <h3 class="font-bold text-lg">Molho:</h3>
+                    <select id="burger-molho" class="w-full p-3 border rounded-md">
+                        <option value="Maionese da Casa">Maionese da Casa</option>
+                        <option value="Ketchup e Mostarda">Ketchup e Mostarda</option>
+                        <option value="Molho Barbecue">Molho Barbecue</option>
+                    </select>
+                </div>
+            </div>
+            <button class="burger-button w-full" onclick="addCustomBurgerToCart()">Adicionar ao Carrinho</button>
+        </div>
+    </div>
+    
+    <!-- Modal para montar a sobremesa -->
+    <div id="buildDessertModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <button class="absolute top-4 right-4 text-gray-500 hover:text-dark text-3xl transition-colors" onclick="hideBuildDessertModal()">&times;</button>
+            <h2 class="text-3xl font-bold mb-6">Montar Minha Sobremesa</h2>
+            <div id="dessert-builder-content">
+                <div class="mb-4">
+                    <h3 class="font-bold text-lg">Base:</h3>
+                    <select id="dessert-base" class="w-full p-3 border rounded-md">
+                        <option value="Sorvete de Baunilha">Sorvete de Baunilha</option>
+                        <option value="Sorvete de Chocolate">Sorvete de Chocolate</option>
+                        <option value="Bolo de Cenoura">Bolo de Cenoura</option>
+                        <option value="Sorvete de Flocos">Sorvete de Flocos</option>
+                        <option value="Pudim">Pudim</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <h3 class="font-bold text-lg">Calda:</h3>
+                    <select id="dessert-calda" class="w-full p-3 border rounded-md">
+                        <option value="Calda de Chocolate">Calda de Chocolate</option>
+                        <option value="Calda de Morango">Calda de Morango</option>
+                        <option value="Calda de Caramelo">Calda de Caramelo</option>
+                        <option value="Leite Condensado">Leite Condensado</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <h3 class="font-bold text-lg">Topping:</h3>
+                    <select id="dessert-topping" class="w-full p-3 border rounded-md">
+                        <option value="Granulado">Granulado</option>
+                        <option value="Castanhas Picadas">Castanhas Picadas</option>
+                        <option value="Chantilly">Chantilly</option>
+                        <option value="Pedaços de Fruta">Pedaços de Fruta</option>
+                        <option value="Biscoito Oreo">Biscoito Oreo</option>
+                    </select>
+                </div>
+            </div>
+            <button class="burger-button w-full" onclick="addCustomDessertToCart()">Adicionar ao Carrinho</button>
+        </div>
+    </div>
+
+    <script>
+        // Dados dos itens
+        const menuItems = {
+            lanche: {
+                1: { name: 'X-Burger Simples', price: 28.00, desc: 'Um hambúrguer clássico com queijo derretido, picles e molho especial.', img: 'https://source.unsplash.com/600x400/?burger,cheeseburger,gourmet', category: 'normal' },
+                2: { name: 'Super Bacon', price: 35.00, desc: 'Duas fatias de hambúrguer, muito bacon crocante e cebola caramelizada.', img: 'https://source.unsplash.com/600x400/?bacon-burger,double-patty', category: 'normal' },
+                3: { name: 'Lanche de Frango', price: 30.00, desc: 'Um peito de frango grelhado e suculento com alface, tomate e maionese de alho.', img: 'https://source.unsplash.com/600x400/?chicken-sandwich', category: 'normal' },
+                4: { name: 'Hambúrguer de Grão de Bico', price: 32.00, desc: 'Hambúrguer de grão de bico caseiro com molho de iogurte e hortelã, servido com salada fresca.', img: 'https://source.unsplash.com/600x400/?veggie-burger', category: 'vegetarian' },
+                5: { name: 'Wrap Vegetariano', price: 29.00, desc: 'Wrap recheado com legumes grelhados, queijo fresco e azeite, uma opção leve e deliciosa.', img: 'https://source.unsplash.com/600x400/?vegetarian-wrap', category: 'vegetarian' },
+            },
+            sobremesa: {
+                1: { name: 'Milkshake de Baunilha', price: 16.00, desc: 'Um milkshake cremoso de baunilha com pedaços de biscoito de chocolate.', img: 'https://source.unsplash.com/600x400/?milkshake,vanilla' },
+                2: { name: 'Brownie com Sorvete', price: 22.00, desc: 'Um pedaço de brownie quente com sorvete de creme, cobertura de chocolate e castanhas.', img: 'https://source.unsplash.com/600x400/?brownie,ice-cream' },
+                3: { name: 'Torta de Morango', price: 20.00, desc: 'Torta de morango fresca com creme de confeiteiro e uma casquinha crocante.', img: 'https://source.unsplash.com/600x400/?strawberry-tart' },
+            }
+        };
+
+        // Estado do carrinho
+        let cart = [];
+
+        // Elementos da UI
+        const loginBtn = document.getElementById('loginBtn');
+        const loginForm = document.getElementById('loginForm');
+        const cartBtn = document.getElementById('cartBtn');
+        const cartSection = document.getElementById('cartSection');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        const cartItemsContainer = document.getElementById('cartItems');
+        const cartCount = document.getElementById('cartCount');
+        const cartTotal = document.getElementById('cartTotal');
+        const itemModal = document.getElementById('itemModal');
+        const modalContent = document.getElementById('modalContent');
+        const checkoutSection = document.getElementById('checkoutSection');
+        const normalBurgersSection = document.getElementById('normalBurgersSection');
+        const vegetarianBurgersSection = document.getElementById('vegetarianBurgersSection');
+        const dessertsSection = document.getElementById('dessertsSection');
+        const buildBurgerBtn = document.getElementById('buildBurgerBtn');
+        const buildDessertBtn = document.getElementById('buildDessertBtn');
+        const buildBurgerModal = document.getElementById('buildBurgerModal');
+        const buildDessertModal = document.getElementById('buildDessertModal');
+        const confirmPaymentBtn = document.getElementById('confirmPaymentBtn');
+
+        // Navegação entre seções
+        function showSection(sectionName) {
+            normalBurgersSection.classList.add('hidden');
+            vegetarianBurgersSection.classList.add('hidden');
+            dessertsSection.classList.add('hidden');
+            loginForm.classList.add('hidden');
+            cartSection.classList.add('hidden');
+            checkoutSection.classList.add('hidden');
+
+            switch(sectionName) {
+                case 'normalBurgers':
+                    normalBurgersSection.classList.remove('hidden');
+                    break;
+                case 'vegetarianBurgers':
+                    vegetarianBurgersSection.classList.remove('hidden');
+                    break;
+                case 'desserts':
+                    dessertsSection.classList.remove('hidden');
+                    break;
+            }
+        }
+
+        loginBtn.addEventListener('click', () => {
+            loginForm.classList.toggle('hidden');
+            normalBurgersSection.classList.add('hidden');
+            vegetarianBurgersSection.classList.add('hidden');
+            dessertsSection.classList.add('hidden');
+            cartSection.classList.add('hidden');
+            checkoutSection.classList.add('hidden');
+        });
+
+        cartBtn.addEventListener('click', () => {
+            cartSection.classList.toggle('hidden');
+            loginForm.classList.add('hidden');
+            normalBurgersSection.classList.add('hidden');
+            vegetarianBurgersSection.classList.add('hidden');
+            dessertsSection.classList.add('hidden');
+            checkoutSection.classList.add('hidden');
+        });
+
+        checkoutBtn.addEventListener('click', () => {
+            checkoutSection.classList.remove('hidden');
+            cartSection.classList.add('hidden');
+            document.getElementById('checkoutTotal').textContent = cartTotal.textContent;
+        });
+        
+        buildBurgerBtn.addEventListener('click', () => {
+            buildBurgerModal.classList.remove('hidden');
+        });
+
+        buildDessertBtn.addEventListener('click', () => {
+            buildDessertModal.classList.remove('hidden');
+        });
+
+        confirmPaymentBtn.addEventListener('click', () => {
+            alertMessage('Pagamento Confirmado! Seu pedido será entregue em breve.');
+            cart = [];
+            updateCartUI();
+            checkoutSection.classList.add('hidden');
+            normalBurgersSection.classList.remove('hidden');
+        });
+
+        // Funções do carrinho
+        function addItemToCart(name, price, custom = false) {
+            cart.push({ name, price, custom });
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            cartItemsContainer.innerHTML = '';
+            let total = 0;
+
+            if (cart.length > 0) {
+                cart.forEach((item, index) => {
+                    const itemElement = document.createElement('div');
+                    itemElement.className = 'flex justify-between items-center bg-gray-100 p-4 rounded-lg shadow-sm';
+                    itemElement.innerHTML = `
+                        <p class="font-semibold">${item.name}</p>
+                        <div class="flex items-center">
+                            <span class="font-bold text-dark mr-4">R$ ${item.price.toFixed(2)}</span>
+                            <button onclick="removeItemFromCart(${index})" class="text-gray-500 hover:text-dark">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    `;
+                    cartItemsContainer.appendChild(itemElement);
+                    total += item.price;
+                });
+            } else {
+                cartItemsContainer.innerHTML = '<p class="text-center text-gray-500">Seu carrinho está vazio.</p>';
+            }
+
+            cartCount.textContent = cart.length;
+            if (cart.length > 0) {
+                cartCount.classList.remove('hidden');
+                checkoutBtn.disabled = false;
+            } else {
+                cartCount.classList.add('hidden');
+                checkoutBtn.disabled = true;
+            }
+
+            cartTotal.textContent = `R$ ${total.toFixed(2)}`;
+        }
+
+        function removeItemFromCart(index) {
+            cart.splice(index, 1);
+            updateCartUI();
+        }
+
+        // Funções do modal de itens
+        function showItemModal(type, id) {
+            const item = menuItems[type][id];
+            modalContent.innerHTML = `
+                <img src="${item.img}" alt="${item.name}" class="w-full h-72 object-cover rounded-xl mb-6 shadow-md">
+                <h2 class="text-4xl font-bold mb-2 text-dark">${item.name}</h2>
+                <p class="text-gray-700 mb-6">${item.desc}</p>
+                <p class="text-2xl font-bold text-primary">R$ ${item.price.toFixed(2)}</p>
+                <button class="burger-button w-full mt-6" onclick="addItemToCart('${item.name}', ${item.price}); hideItemModal();">Adicionar ao Carrinho</button>
+            `;
+            itemModal.classList.remove('hidden');
+        }
+
+        function hideItemModal() {
+            itemModal.classList.add('hidden');
+        }
+        
+        // Funções dos modais de montar
+        function hideBuildBurgerModal() {
+            buildBurgerModal.classList.add('hidden');
+        }
+
+        function hideBuildDessertModal() {
+            buildDessertModal.classList.add('hidden');
+        }
+        
+        function addCustomBurgerToCart() {
+            const pao = document.getElementById('burger-pao').value;
+            const proteina = document.getElementById('burger-proteina').value;
+            const queijo = document.getElementById('burger-queijo').value;
+            const salada = document.getElementById('burger-salada').value;
+            const molho = document.getElementById('burger-molho').value;
+            
+            const name = `Lanche Personalizado (${pao}, ${proteina}, ${queijo}, ${salada}, ${molho})`;
+            const price = 40.00; // Preço fixo para o lanche personalizado
+            
+            addItemToCart(name, price, true);
+            hideBuildBurgerModal();
+        }
+
+        function addCustomDessertToCart() {
+            const base = document.getElementById('dessert-base').value;
+            const calda = document.getElementById('dessert-calda').value;
+            const topping = document.getElementById('dessert-topping').value;
+
+            const name = `Sobremesa Personalizada (${base}, ${calda}, ${topping})`;
+            const price = 25.00; // Preço fixo para a sobremesa personalizada
+            
+            addItemToCart(name, price, true);
+            hideBuildDessertModal();
+        }
+
+        // Função de alerta personalizada (substitui alert())
+        function alertMessage(message) {
+            const existingAlert = document.getElementById('customAlert');
+            if (existingAlert) {
+                existingAlert.remove();
+            }
+
+            const alertDiv = document.createElement('div');
+            alertDiv.id = 'customAlert';
+            alertDiv.className = 'fixed bottom-6 right-6 bg-dark text-white px-8 py-4 rounded-xl shadow-xl z-50 transition-transform transform translate-y-0 opacity-100';
+            alertDiv.innerHTML = `<p>${message}</p>`;
+
+            document.body.appendChild(alertDiv);
+
+            setTimeout(() => {
+                alertDiv.style.transform = 'translateY(150%)';
+                alertDiv.style.opacity = '0';
+                setTimeout(() => alertDiv.remove(), 500);
+            }, 3000);
+        }
+
+    </script>
+</body>
+</html>
